@@ -1,4 +1,9 @@
 node_modules/
 dist/
 .env
-.env.local
+.env.*
+!.env.example
+*.sql
+*.dump
+*.xlsx
+*.xls
