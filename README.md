@@ -1,5 +1,7 @@
 # PBAS Admin UI
 
+> **New Maintainers & AI Agents:** Read [AGENTS.md](AGENTS.md) (and `Faculty_appraisal/Docs/HANDOVER_GUIDE.md`) before modifying code or deploying.
+
 A React + Vite admin dashboard for the Performance Based Appraisal System (PBAS). This repository contains the decoupled admin UI, which can be configured and deployed independently to support multiple modules (e.g., Faculty Appraisal, Outcome-Based Education (OBE), etc.).
 
 ---
