@@ -2,7 +2,7 @@
 
 This repository is the standalone React + Vite Admin & Super-Admin Portal served at `/panel` (`https://pbas.dypiu.ac.in/panel`).
 
-> For full 3-repo architecture, Agile engineering workflow, VM deployment runbook, and backend security invariants, see `Faculty_appraisal/Docs/HANDOVER_GUIDE.md` and `Faculty_appraisal/Docs/TESTING_AND_DEPLOYMENT_RUNBOOK.md`.
+> For full 3-repo architecture, Agile engineering workflow, VM deployment runbook, dynamic form builder & multi-year preservation rules, and backend security invariants, see `Faculty_appraisal/Docs/HANDOVER_GUIDE.md`, `Faculty_appraisal/Docs/DYNAMIC_FORM_BUILDER_GUIDE.md`, and `Faculty_appraisal/Docs/TESTING_AND_DEPLOYMENT_RUNBOOK.md`.
 
 ---
 
