@@ -17,6 +17,9 @@ A React + Vite admin dashboard for the Performance Based Appraisal System (PBAS)
 
 ## Quick Start
 
+> **Full Localhost Demo (Zero-Postgres, Auto-Seeded Dummy Data):**
+> Start the backend demo server from `Faculty_appraisal` with `python scripts/local_demo/run_backend.py`, create `.env.local` here with `VITE_BACKEND_URL=http://localhost:8000`, `VITE_APP_BASE_PATH=/panel/`, `VITE_ROUTER_BASENAME=/panel`, `VITE_API_BASE_URL=/api/v1`, and `VITE_KEYCLOAK_URL=`, then run `npm install && npm run dev -- --port 5174` and open `http://localhost:5174/panel/` (`admin@demo.dypiu.ac.in` / `Demo@1234`). See `Faculty_appraisal/Docs/LOCAL_DEMO_SETUP.md` for full details.
+
 ### 1. Installation
 
 Install the frontend dependencies:
