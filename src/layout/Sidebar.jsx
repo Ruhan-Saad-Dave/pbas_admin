@@ -18,6 +18,20 @@ function formatCycleLabel(yearStr) {
   return `Cycle ${yearStr}`;
 }
 
+function buildAnalyticsHandoffUrl() {
+  const configured =
+    (window.APP_CONFIG && window.APP_CONFIG.VITE_ANALYTICS_URL) ||
+    import.meta.env.VITE_ANALYTICS_URL ||
+    '';
+  const isLocal =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const base = (configured || (isLocal ? 'http://localhost:8080/Analytics' : '/Analytics')).replace(/\/+$/, '');
+  const token = localStorage.getItem('admin_token');
+  if (!token) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}token=${encodeURIComponent(token)}`;
+}
+
 // One accent colour per nav section
 const SEC_COLORS = [
   '#3b82f6', // Dashboard     — blue
@@ -103,8 +117,10 @@ function NavSection({ section, defaultOpen, colorIdx, collapsed, onToggle }) {
                 key={child.label}
                 className="nav-child-btn"
                 onClick={() => {
-                  if (child.target === '_blank') {
-                    window.open(child.path, '_blank');
+                  if (child.analyticsHandoff) {
+                    window.open(buildAnalyticsHandoffUrl(), '_blank', 'noopener,noreferrer');
+                  } else if (child.target === '_blank') {
+                    window.open(child.path, '_blank', 'noopener,noreferrer');
                   } else {
                     navigate(child.path);
                   }

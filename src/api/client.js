@@ -239,10 +239,20 @@ const submissions = {
 }
 
 // ---------------------------------------------------------------------------
-// Logs — faculty activity logs (requires backend: GET /admin/faculty-activity-logs)
+// Logs — unified server-side audit & activity logs + legacy facultyActivity
 // ---------------------------------------------------------------------------
+function cleanParams(params = {}) {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== '') sp.set(k, String(v))
+  }
+  return sp.toString()
+}
+
 const logs = {
-  facultyActivity: (params = {}) => request('/admin/faculty-activity-logs?' + new URLSearchParams(params)),
+  list:            (params = {}) => request('/admin/activity-logs?' + cleanParams(params)),
+  exportCsv:       (params = {}) => downloadFile('/admin/activity-logs/export?' + cleanParams(params)),
+  facultyActivity: (params = {}) => request('/admin/faculty-activity-logs?' + cleanParams(params)),
 }
 
 // ---------------------------------------------------------------------------

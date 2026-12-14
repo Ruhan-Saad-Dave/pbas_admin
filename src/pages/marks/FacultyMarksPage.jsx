@@ -382,6 +382,16 @@ function FacultyCard({ r, index, animDelay }) {
                 {r.school}
               </span>
             )}
+            {r.is_dynamic_form && (
+              <span title={`Dynamic Form Family: ${r.form_family}`} style={{
+                fontSize: 10, fontWeight: 700, padding: '2px 9px', borderRadius: 20,
+                background: 'rgba(167,139,250,.14)',
+                border: '1px solid rgba(167,139,250,.35)',
+                color: '#c4b5fd',
+              }}>
+                Dynamic · {r.form_label || r.form_family}
+              </span>
+            )}
             <span style={{ fontSize: 10, color: 'rgba(255,255,255,.35)', textTransform: 'capitalize' }}>
               {r.appraisal_role?.replace(/_/g, ' ')}
               {r.department ? ` · ${r.department}` : ''}
@@ -412,6 +422,9 @@ function FacultyCard({ r, index, animDelay }) {
                     fontSize: 15, fontWeight: 700, color: 'rgba(255,255,255,.35)', lineHeight: 1,
                   }}>
                     {selfScore.toFixed(1)}
+                    {r.is_dynamic_form && r.faculty_total_max > 0 && (
+                      <span style={{ fontSize: 10, opacity: 0.7 }}> / {r.faculty_total_max}</span>
+                    )}
                   </div>
                 </div>
               )}
@@ -441,6 +454,31 @@ function FacultyCard({ r, index, animDelay }) {
       <div style={{ padding: '14px 16px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {authorities.map(a => <ScoreBlock key={a.role} auth={a} row={r} />)}
       </div>
+
+      {/* ── Dynamic Form Part Breakdown ── */}
+      {r.is_dynamic_form && Array.isArray(r.dynamic_parts) && r.dynamic_parts.length > 0 && (
+        <div style={{
+          padding: '10px 18px 12px',
+          borderTop: '1px solid rgba(167,139,250,.12)',
+          background: 'rgba(167,139,250,.04)',
+          display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
+        }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: '#c4b5fd', textTransform: 'uppercase', letterSpacing: .5 }}>
+            Dynamic Parts:
+          </span>
+          {r.dynamic_parts.map((p, idx) => (
+            <span key={idx} style={{
+              fontSize: 10.5, padding: '3px 9px', borderRadius: 7,
+              background: 'rgba(255,255,255,.05)',
+              border: `1px solid ${p.registrar_part ? 'rgba(251,191,36,.35)' : 'rgba(167,139,250,.28)'}`,
+              color: C.text, fontFamily: "'JetBrains Mono',monospace",
+            }}>
+              <span style={{ color: p.registrar_part ? '#fbbf24' : '#c4b5fd', fontWeight: 700 }}>{p.part}:</span>{' '}
+              {Number(p.score || 0).toFixed(1)}{Number(p.max || 0) > 0 ? ` / ${p.max}` : ''}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* ── Pipeline ── */}
       {hasPipeline && (

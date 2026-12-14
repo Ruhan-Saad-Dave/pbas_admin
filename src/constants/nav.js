@@ -64,6 +64,12 @@ export const NAV = [
     ],
   },
   {
+    label: "HR Analytics", icon: I.chart,
+    children: [
+      { label: "Open HR Portal", icon: I.trend, path: "/Analytics", analyticsHandoff: true },
+    ],
+  },
+  {
     label: "Activity Log", icon: I.list,
     children: [
       { label: "Activity Monitor", icon: I.monitor, path: "/monitoring" },

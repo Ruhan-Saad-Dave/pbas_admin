@@ -1182,6 +1182,53 @@ export default function OverviewPage() {
               )}
             </div>
           </Card>
+
+          {/* ── Appraisal Forms & Dynamic Form Analytics ─────────────────────── */}
+          {!selectedSchool && !isNT && Array.isArray(raw?.by_form_family) && raw.by_form_family.length > 0 && (
+            <Card style={{ padding: 18, marginTop: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>Appraisal Forms &amp; Dynamic Form Analytics</div>
+                  <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>
+                    Active built-in and Dynamic Form Builder schemas assigned across schools for AY {raw?.academic_year || year || '—'}
+                  </div>
+                </div>
+                <span style={{ fontSize: 10.5, color: '#c4b5fd', fontFamily: "'JetBrains Mono',monospace" }}>
+                  {raw.by_form_family.filter(f => f.is_custom).length} custom form{raw.by_form_family.filter(f => f.is_custom).length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
+                {raw.by_form_family.map(f => (
+                  <div key={f.form_family} style={{
+                    padding: '12px 14px', borderRadius: 10,
+                    background: f.is_custom ? 'rgba(167,139,250,.06)' : 'rgba(255,255,255,.025)',
+                    border: `1px solid ${f.is_custom ? 'rgba(167,139,250,.28)' : 'rgba(255,255,255,.07)'}`,
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {f.label}
+                      </span>
+                      <span style={{
+                        fontSize: 9, fontWeight: 700, padding: '1px 6px', borderRadius: 4, flexShrink: 0,
+                        background: f.is_custom ? 'rgba(167,139,250,.18)' : 'rgba(59,130,246,.15)',
+                        color: f.is_custom ? '#c4b5fd' : C.accent,
+                        textTransform: 'uppercase',
+                      }}>
+                        {f.is_custom ? 'Dynamic' : 'Built-in'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: C.muted, marginBottom: 8 }}>
+                      Schools: {f.schools?.length ? f.schools.join(', ') : 'Unassigned'}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontFamily: "'JetBrains Mono',monospace" }}>
+                      <span style={{ color: C.green }}>{f.submitted_count} submitted</span>
+                      <span style={{ color: C.subtle }}>Avg: {Number(f.avg_grand_total || 0).toFixed(1)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
       )}
     </div>
