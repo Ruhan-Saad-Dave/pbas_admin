@@ -2,6 +2,7 @@ import { Suspense, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import AIBox from '../components/AIBox';
+import MaintenanceControlBar from '../components/MaintenanceControlBar';
 import { Loading } from '../components/LoadingState';
 
 export default function MainLayout() {
@@ -19,17 +20,20 @@ export default function MainLayout() {
   };
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-      <main style={{ flex: 1, overflowY: 'auto', padding: '32px 32px 48px', scrollbarGutter: 'stable' }}>
-        {/* key re-mounts the page on navigation, triggering fresh page-enter animations */}
-        <Suspense fallback={<Loading />}>
-          <div key={pathname}>
-            <Outlet />
-          </div>
-        </Suspense>
-      </main>
-      <AIBox />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+      <MaintenanceControlBar />
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
+        <main style={{ flex: 1, overflowY: 'auto', padding: '32px 32px 48px', scrollbarGutter: 'stable' }}>
+          {/* key re-mounts the page on navigation, triggering fresh page-enter animations */}
+          <Suspense fallback={<Loading />}>
+            <div key={pathname}>
+              <Outlet />
+            </div>
+          </Suspense>
+        </main>
+        <AIBox />
+      </div>
     </div>
   );
 }

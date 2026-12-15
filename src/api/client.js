@@ -492,4 +492,10 @@ const formSchemas = {
   remove: code => request(`/admin/form-schema/${encodeURIComponent(code)}`, { method: 'DELETE' }),
 }
 
-export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas }
+const maintenance = {
+  status: () => request('/admin/maintenance/status'),
+  start: data => request('/admin/maintenance/start', { method: 'POST', body: JSON.stringify(data) }),
+  cancel: () => request('/admin/maintenance/cancel', { method: 'POST' }),
+}
+
+export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance }

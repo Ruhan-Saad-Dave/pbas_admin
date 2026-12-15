@@ -55,6 +55,8 @@ export const EVENT_META = {
   announcement_updated:  { label: 'Announcement Updated',  color: '#a78bfa', icon: I.edit,     category: 'admin'    },
   announcement_deleted:  { label: 'Announcement Deleted',  color: C.red,     icon: I.trash,    category: 'admin'    },
   config_updated:        { label: 'Settings Updated',      color: C.orange,  icon: I.gear,     category: 'admin'    },
+  maintenance_scheduled: { label: 'Maintenance Started',   color: C.yellow,  icon: I.clock,    category: 'admin'    },
+  maintenance_cancelled: { label: 'Maintenance Cleared',   color: C.green,   icon: I.check,    category: 'admin'    },
   report_exported:       { label: 'Report Exported',       color: '#22d3ee', icon: I.dl,       category: 'admin'    },
 };
 

@@ -166,6 +166,13 @@ export default function Sidebar({ collapsed, onToggle }) {
 
   const [activeYear, setActiveYear] = useState(null);
   const [isCycleOpen, setIsCycleOpen] = useState(true);
+  const [maintActive, setMaintActive] = useState(false);
+
+  useEffect(() => {
+    const onMaint = (e) => setMaintActive(Boolean(e.detail?.is_active));
+    window.addEventListener('pbas-maintenance-state', onMaint);
+    return () => window.removeEventListener('pbas-maintenance-state', onMaint);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -286,6 +293,39 @@ export default function Sidebar({ collapsed, onToggle }) {
       <div style={{ padding: collapsed ? '10px 0 16px' : '10px 14px 16px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         {/* Top divider */}
         <div style={{ height: 1, width: '100%', marginBottom: 12, background: 'var(--c-sidebar-divider)' }} />
+
+        {/* Maintenance Alert Quick Trigger (Admins & Super Admins) */}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('pbas-open-maintenance-modal'))}
+            title="Broadcast Server Maintenance Countdown"
+            style={{
+              marginBottom: 10,
+              width: collapsed ? 34 : '100%',
+              height: collapsed ? 34 : 'auto',
+              padding: collapsed ? 0 : '8px 11px',
+              borderRadius: 9,
+              border: `1px solid ${maintActive ? 'rgba(245,158,11,0.65)' : 'rgba(245,158,11,0.32)'}`,
+              background: maintActive
+                ? 'linear-gradient(135deg, rgba(245,158,11,0.28), rgba(234,88,12,0.28))'
+                : 'rgba(245,158,11,0.1)',
+              color: '#fbbf24',
+              fontSize: 11.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 7,
+              boxSizing: 'border-box',
+              transition: 'all .15s ease',
+            }}
+          >
+            <I.bell size={13} stroke="currentColor" />
+            {!collapsed && (maintActive ? 'Maintenance LIVE' : 'Maintenance Alert')}
+          </button>
+        )}
 
         <div style={{ marginBottom: 10, width: '100%', display: 'flex', justifyContent: 'center' }}>
           <ThemeToggle collapsed={collapsed} />
