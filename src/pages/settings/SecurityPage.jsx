@@ -13,10 +13,24 @@ function makePassword(len = 14) {
   return Array.from({ length: len }, () => pool[Math.floor(Math.random() * pool.length)]).join('');
 }
 
+const SCOPE_OPTIONS = [
+  { value: 'all',        label: 'All University' },
+  { value: 'division',   label: 'Own Division (Eng / Non-Eng)' },
+  { value: 'school',     label: 'Own School Only' },
+  { value: 'department', label: 'Own Department Only' },
+];
+
 export default function SecurityPage() {
   const [twoFA, setTwoFA]                   = useState(false);
   const [sessionTimeout, setSessionTimeout] = useState(true);
   const [auditLog, setAuditLog]             = useState(true);
+
+  const [analyticsPolicies, setAnalyticsPolicies] = useState([]);
+  const [policyCanEdit, setPolicyCanEdit]         = useState(false);
+  const [policyLoading, setPolicyLoading]         = useState(true);
+  const [policySaving, setPolicySaving]           = useState(false);
+  const [policyDirty, setPolicyDirty]             = useState(false);
+  const [policyNotice, setPolicyNotice]           = useState(null); // { type: 'ok' | 'err', text: string }
 
   useEffect(() => {
     let active = true;
@@ -33,9 +47,55 @@ export default function SecurityPage() {
         console.error('Failed to load security config:', err);
       }
     }
+    async function fetchAnalyticsPolicies() {
+      try {
+        const res = await api.analyticsAccess.list();
+        if (!active) return;
+        setAnalyticsPolicies(Array.isArray(res?.policies) ? res.policies : []);
+        setPolicyCanEdit(Boolean(res?.can_edit));
+      } catch (err) {
+        if (active) setPolicyNotice({ type: 'err', text: err.message || 'Failed to load Analytics access policy.' });
+      } finally {
+        if (active) setPolicyLoading(false);
+      }
+    }
     fetchConfig();
+    fetchAnalyticsPolicies();
     return () => { active = false; };
   }, []);
+
+  function updateLocalPolicy(role, patch) {
+    setPolicyDirty(true);
+    setPolicyNotice(null);
+    setAnalyticsPolicies(prev =>
+      prev.map(p => (p.role === role ? { ...p, ...patch } : p))
+    );
+  }
+
+  async function saveAnalyticsPolicies() {
+    setPolicySaving(true);
+    setPolicyNotice(null);
+    try {
+      const payload = analyticsPolicies.map(p => ({
+        role: p.role,
+        enabled: Boolean(p.enabled),
+        scope: p.scope || p.default_scope || 'school',
+      }));
+      const res = await api.analyticsAccess.update(payload);
+      setAnalyticsPolicies(Array.isArray(res?.policies) ? res.policies : analyticsPolicies);
+      setPolicyDirty(false);
+      setPolicyNotice({
+        type: 'ok',
+        text: res?.changed_count
+          ? `Analytics Portal access policy saved (${res.changed_count} role${res.changed_count > 1 ? 's' : ''} updated). Changes take effect immediately.`
+          : 'Policy verified — no changes needed.',
+      });
+    } catch (err) {
+      setPolicyNotice({ type: 'err', text: err.message || 'Failed to save Analytics access policy.' });
+    } finally {
+      setPolicySaving(false);
+    }
+  }
 
   async function handleToggle(key, val, setter) {
     try {
@@ -120,6 +180,144 @@ export default function SecurityPage() {
               <Badge color={x.c}>{x.v}</Badge>
             </div>
           ))}
+        </Card>
+      </div>
+
+      {/* Analytics Portal Access & Scope Control ──────────────────────────── */}
+      <div style={{ marginTop: 14 }}>
+        <Card
+          title="Analytics Portal Access Control"
+          sub="Choose which leadership & management roles can access confidential HR & Research Analytics, and restrict what data slice each role can view"
+          delay={90}
+        >
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
+            padding: '10px 12px', borderRadius: 9, marginBottom: 14,
+            background: 'rgba(239,68,68,.07)', border: '1px solid rgba(239,68,68,.2)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: C.subtle }}>
+              <I.shield size={14} stroke="#f87171" />
+              <span>
+                <strong style={{ color: '#f87171' }}>Confidentiality Guardrail:</strong>{' '}
+                Regular <strong>Faculty</strong> and <strong>Non-Teaching Staff</strong> are permanently blocked from Analytics.
+                Changes here take effect immediately across both local login and Keycloak SSO.
+              </span>
+            </div>
+            <Badge color="red">Faculty &amp; Staff Blocked</Badge>
+          </div>
+
+          {policyLoading ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="skeleton" style={{ height: 46, borderRadius: 8, animationDelay: `${i * 60}ms` }} />
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {analyticsPolicies.map((pol, idx) => {
+                const locked = Boolean(pol.locked_on);
+                const disabledControls = !policyCanEdit || locked;
+                return (
+                  <div
+                    key={pol.role}
+                    data-analytics-role={pol.role}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(200px, 1.4fr) minmax(190px, 1fr) auto',
+                      alignItems: 'center',
+                      gap: 14,
+                      padding: '12px 0',
+                      borderBottom: idx < analyticsPolicies.length - 1 ? '1px solid rgba(255,255,255,.06)' : 'none',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontWeight: 600, color: C.text, fontSize: 13 }}>{pol.label}</span>
+                        {locked && <Badge color="blue">Locked ON</Badge>}
+                        {!locked && pol.enabled && <Badge color="green">Enabled</Badge>}
+                        {!locked && !pol.enabled && <Badge color="gray">Disabled</Badge>}
+                      </div>
+                      <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{pol.description}</div>
+                    </div>
+
+                    <div>
+                      <select
+                        aria-label={`Data scope for ${pol.label}`}
+                        value={pol.scope || pol.default_scope || 'school'}
+                        disabled={disabledControls || !pol.enabled}
+                        onChange={(e) => updateLocalPolicy(pol.role, { scope: e.target.value })}
+                        style={{
+                          width: '100%',
+                          padding: '7px 10px',
+                          borderRadius: 8,
+                          fontSize: 12,
+                          color: (!pol.enabled || disabledControls) ? C.muted : C.text,
+                          background: 'var(--c-input-bg, rgba(255,255,255,.04))',
+                          border: '1px solid var(--c-border, rgba(255,255,255,.1))',
+                          cursor: (!pol.enabled || disabledControls) ? 'not-allowed' : 'pointer',
+                          opacity: (!pol.enabled && !locked) ? 0.55 : 1,
+                        }}
+                      >
+                        {SCOPE_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      {locked ? (
+                        <span style={{ fontSize: 11, color: C.muted, fontWeight: 600, paddingRight: 4 }}>Always ON</span>
+                      ) : (
+                        <Toggle
+                          val={Boolean(pol.enabled)}
+                          onChange={(val) => {
+                            if (!policyCanEdit) return;
+                            updateLocalPolicy(pol.role, { enabled: val });
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {policyNotice && (
+            <div style={{
+              marginTop: 12, padding: '10px 14px', borderRadius: 8, fontSize: 12,
+              background: policyNotice.type === 'ok' ? 'rgba(52,211,153,.09)' : 'rgba(248,113,113,.09)',
+              border: `1px solid ${policyNotice.type === 'ok' ? 'rgba(52,211,153,.28)' : 'rgba(248,113,113,.28)'}`,
+              color: policyNotice.type === 'ok' ? '#34d399' : '#f87171',
+            }}>
+              {policyNotice.text}
+            </div>
+          )}
+
+          {policyCanEdit && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, gap: 10 }}>
+              <span style={{ fontSize: 11.5, color: policyDirty ? C.yellow : C.muted }}>
+                {policyDirty ? 'You have unsaved Analytics access changes.' : 'Policy is synced with the live database.'}
+              </span>
+              <button
+                type="button"
+                onClick={saveAnalyticsPolicies}
+                disabled={policySaving || !policyDirty}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 7,
+                  padding: '8px 16px', borderRadius: 8, border: 'none',
+                  cursor: (policySaving || !policyDirty) ? 'not-allowed' : 'pointer',
+                  background: policyDirty ? 'linear-gradient(135deg, #06b6d4, #3b82f6)' : 'rgba(255,255,255,.08)',
+                  color: policyDirty ? '#fff' : C.muted,
+                  fontSize: 12.5, fontWeight: 700,
+                  opacity: policySaving ? 0.65 : 1,
+                }}
+              >
+                <I.check size={13} stroke="currentColor" />
+                {policySaving ? 'Saving Policy…' : 'Save Analytics Policy'}
+              </button>
+            </div>
+          )}
         </Card>
       </div>
 

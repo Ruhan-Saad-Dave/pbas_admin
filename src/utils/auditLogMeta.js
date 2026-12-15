@@ -57,7 +57,10 @@ export const EVENT_META = {
   config_updated:        { label: 'Settings Updated',      color: C.orange,  icon: I.gear,     category: 'admin'    },
   maintenance_scheduled: { label: 'Maintenance Started',   color: C.yellow,  icon: I.clock,    category: 'admin'    },
   maintenance_cancelled: { label: 'Maintenance Cleared',   color: C.green,   icon: I.check,    category: 'admin'    },
-  report_exported:       { label: 'Report Exported',       color: '#22d3ee', icon: I.dl,       category: 'admin'    },
+  report_exported:         { label: 'Report Exported',          color: '#22d3ee', icon: I.dl,     category: 'admin'    },
+  maintenance_started:     { label: 'Maintenance Started',      color: '#f59e0b', icon: I.bell,   category: 'admin'    },
+  maintenance_stopped:     { label: 'Maintenance Cancelled',    color: '#94a3b8', icon: I.bell,   category: 'admin'    },
+  analytics_access_updated:{ label: 'Analytics Policy Updated', color: '#22d3ee', icon: I.shield, category: 'admin'    },
 };
 
 export function getEventMeta(type) {

@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { C } from '../../constants/colors';
 import { api } from '../../api/client';
+import { openAnalyticsPortal } from '../../utils/analyticsHandoff';
 import { normalizeStats, normalizeUsers } from '../../api/normalizers';
 import { AUTO_REFRESH_INTERVAL, useFetch } from '../../hooks/useFetch';
 import { Loading, ApiError } from '../../components/LoadingState';
@@ -503,7 +504,7 @@ export default function OverviewPage() {
     <div className="page-enter">
 
       {/* ── Header ──────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
         <PageHead
           title="Overview"
           sub={selectedSchool
@@ -513,11 +514,29 @@ export default function OverviewPage() {
             : 'Real-time snapshot · submission pipeline · school analytics'}
           action={<LiveBadge lastUpdated={lastUpdated} />}
         />
-        <select value={year} onChange={e => setYear(e.target.value)}
-          style={{ ...inp, width: 'auto', minWidth: 140, cursor: 'pointer', fontSize: 12, marginTop: 4 }}>
-          <option value="">Latest cycle</option>
-          {(stats.availableYears ?? []).map(y => <option key={y} value={y}>{y}</option>)}
-        </select>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
+          <button
+            type="button"
+            onClick={openAnalyticsPortal}
+            title="Open detailed HR & Research Analytics Portal in a new tab"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 7,
+              padding: '8px 14px', borderRadius: 9, cursor: 'pointer',
+              background: 'linear-gradient(135deg, rgba(34,211,238,0.16), rgba(59,130,246,0.22))',
+              border: '1px solid rgba(34,211,238,0.4)',
+              color: '#22d3ee', fontSize: 12, fontWeight: 700,
+              whiteSpace: 'nowrap', transition: 'all .15s ease',
+            }}
+          >
+            <I.chart size={14} stroke="currentColor" />
+            Detailed Analytics →
+          </button>
+          <select value={year} onChange={e => setYear(e.target.value)}
+            style={{ ...inp, width: 'auto', minWidth: 140, cursor: 'pointer', fontSize: 12 }}>
+            <option value="">Latest cycle</option>
+            {(stats.availableYears ?? []).map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </div>
       </div>
 
       {/* ── School selector ─────────────────────────────────────────────────── */}

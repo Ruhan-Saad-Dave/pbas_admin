@@ -498,4 +498,10 @@ const maintenance = {
   cancel: () => request('/admin/maintenance/cancel', { method: 'POST' }),
 }
 
-export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance }
+const analyticsAccess = {
+  me: () => request('/analytics-access/me'),
+  list: () => request('/admin/analytics-access'),
+  update: policies => request('/admin/analytics-access', { method: 'PUT', body: JSON.stringify({ policies }) }),
+}
+
+export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance, analyticsAccess }
