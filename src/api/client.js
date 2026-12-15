@@ -504,4 +504,26 @@ const analyticsAccess = {
   update: policies => request('/admin/analytics-access', { method: 'PUT', body: JSON.stringify({ policies }) }),
 }
 
-export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance, analyticsAccess }
+const llm = {
+  status: (probe = false) => request(`/admin/llm/status${probe ? '?probe=true' : ''}`),
+  draftForm: async ({ prompt = '', formName = '', existingForm = null, file = null } = {}) => {
+    const fd = new FormData()
+    if (prompt) fd.append('prompt', prompt)
+    if (formName) fd.append('form_name', formName)
+    if (existingForm) fd.append('existing_form_json', JSON.stringify(existingForm))
+    if (file) fd.append('file', file)
+    const token = getToken()
+    const res = await fetch(`${BASE}/admin/llm/draft-form`, {
+      method: 'POST',
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: fd,
+    })
+    const data = await res.json().catch(() => null)
+    if (!res.ok) {
+      throw new Error(data?.user_message || data?.detail || `AI draft request failed (${res.status})`)
+    }
+    return data
+  },
+}
+
+export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance, analyticsAccess, llm }

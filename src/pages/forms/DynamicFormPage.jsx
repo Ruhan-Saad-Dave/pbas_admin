@@ -4,6 +4,7 @@ import { I } from '../../components/icons';
 import { inp, lbl, pBtn, oBtn, smBtn } from '../../constants/styleTokens';
 import PageHead from '../../components/PageHead';
 import Toggle from '../../components/Toggle';
+import AiFormDraftModal from '../../components/AiFormDraftModal';
 import './DynamicFormPage.css';
 import { matrixPreviewRows } from '../../utils/matrixTable';
 import { api } from '../../api/client';
@@ -1260,6 +1261,7 @@ export default function DynamicFormPage() {
   const [diffResult, setDiffResult] = useState(null);
   const [diffBusy, setDiffBusy] = useState(false);
   const [diffError, setDiffError] = useState('');
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const publishedCount = forms.filter(f => f.published).length;
 
   async function refresh() {
@@ -1499,6 +1501,19 @@ export default function DynamicFormPage() {
     if (window.confirm('Deactivate all schema records in this form? They will be excluded from the faculty schema API.')) return persistSchema(false);
   }
 
+  function handleApplyAiDraft(convertedForm, metaResult) {
+    setDraft(convertedForm);
+    setStep(1); // Jump straight to Tables step so Admin can review & tweak every table
+    setSelectedPart(convertedForm.parts?.[0] || '');
+    setMsg(
+      `AI draft loaded (${metaResult?.summary?.parts_count || convertedForm.parts.length} parts, ` +
+      `${metaResult?.summary?.tables_count || 0} tables, ${metaResult?.summary?.total_marks || 0} marks). ` +
+      'Review tables, preview, and click Save Draft or Publish when ready.'
+    );
+    setDiffResult(null);
+    setDiffError('');
+  }
+
   return (
     <div className={`dynamic-form-page page-enter ${mobileNavOpen ? 'df-mobile-nav-open' : ''}`}>
       <button type="button" className="df-mobile-navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(open => !open)}>
@@ -1507,6 +1522,20 @@ export default function DynamicFormPage() {
       <div className="df-page-heading">
         <PageHead title="Dynamic Form" sub="Appraisal form management" />
         <div className="df-library-stats" aria-label="Form totals">
+          <button
+            type="button"
+            onClick={() => setAiModalOpen(true)}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '7px 13px', borderRadius: 8, cursor: 'pointer',
+              background: 'linear-gradient(135deg, rgba(139,92,246,0.22), rgba(6,182,212,0.22))',
+              border: '1px solid rgba(167,139,250,0.45)',
+              color: '#c4b5fd', fontSize: 12, fontWeight: 700,
+            }}
+          >
+            <I.idea size={14} stroke="currentColor" />
+            AI Draft Form (Prompt / Doc)
+          </button>
           <span><strong>{forms.length}</strong> Saved forms</span>
           <span><i className="df-dot" /><strong>{publishedCount}</strong> Active schemas</span>
           <span><strong>{forms.length - publishedCount}</strong> Inactive / local</span>
@@ -1558,6 +1587,12 @@ export default function DynamicFormPage() {
         )}
       </div>
       </fieldset>
+      <AiFormDraftModal
+        open={aiModalOpen}
+        currentDraft={draft}
+        onClose={() => setAiModalOpen(false)}
+        onApplyDraft={handleApplyAiDraft}
+      />
     </div>
   );
 }

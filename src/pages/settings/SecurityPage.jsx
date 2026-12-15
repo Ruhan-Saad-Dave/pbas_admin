@@ -31,6 +31,7 @@ export default function SecurityPage() {
   const [policySaving, setPolicySaving]           = useState(false);
   const [policyDirty, setPolicyDirty]             = useState(false);
   const [policyNotice, setPolicyNotice]           = useState(null); // { type: 'ok' | 'err', text: string }
+  const [llmStatus, setLlmStatus]                 = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +62,7 @@ export default function SecurityPage() {
     }
     fetchConfig();
     fetchAnalyticsPolicies();
+    api.llm.status(false).then(res => { if (active) setLlmStatus(res); }).catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -174,8 +176,13 @@ export default function SecurityPage() {
             { l: 'Audit Logs', v: auditLog       ? 'Running'  : 'Paused',   c: auditLog       ? 'green' : 'gray' },
             { l: 'JWT Secret', v: 'Configured',                              c: 'green'                           },
             { l: 'Auth Mode',  v: 'Local JWT',                               c: 'blue'                            },
+            {
+              l: 'Local LLM VM',
+              v: llmStatus?.configured ? `${llmStatus.provider} (${llmStatus.model})` : 'Standby (Smart Local Draft)',
+              c: llmStatus?.configured ? 'green' : 'blue',
+            },
           ].map((x, i) => (
-            <div key={x.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: i < 4 ? '1px solid rgba(255,255,255,.05)' : 'none', fontSize: 13 }}>
+            <div key={x.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: i < 5 ? '1px solid rgba(255,255,255,.05)' : 'none', fontSize: 13 }}>
               <span style={{ color: C.subtle }}>{x.l}</span>
               <Badge color={x.c}>{x.v}</Badge>
             </div>
