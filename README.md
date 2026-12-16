@@ -8,10 +8,12 @@ A React + Vite admin dashboard for the Performance Based Appraisal System (PBAS)
 
 ## Features
 
-- **Decoupled Architecture:** Runs as a standalone Single Page Application (SPA).
-- **Multi-Module Support:** Can point to different backend API servers using runtime environment variables.
-- **Runtime Environment Injection:** Supports simple Docker builds and loads environment variables dynamically at container runtime using Nginx configuration injection.
-- **Pre-built API Client:** Standardized, central API calls with automatic token attachments and security logging.
+- **Decoupled Architecture:** Runs as a standalone Single Page Application (SPA) hosted at `/panel/`.
+- **Dynamic Form Builder + AI Form Drafter:** Build, preview, and publish custom multi-part appraisal schemas — or draft new/modified forms from natural-language prompts and uploaded **PDF / DOCX / TXT** rubrics (`AiFormDraftModal.jsx`, powered by PBAS's pluggable Local LLM adapter).
+- **Analytics Integration & Super Admin Access Control:** One-click **"Detailed Analytics →"** launch from Overview & Sidebar using safer `#token=` URL hash handoff, plus live role & data-scope (`all` / `division` / `school` / `department`) policy toggles under **Developer → Security**.
+- **Scheduled Maintenance Broadcast:** Trigger a live countdown alert (default 10 min) notifying all online faculty via banner + OS desktop popup, with an admin-only `00:00` *"Safe to Stop Server"* alert.
+- **Server-Side Audit Logs & Exports:** Persistent `activity_logs` viewer (retains logs even after a user is deleted), CSV exports, and Dynamic Form–aware Faculty Marks & Excel exports.
+- **Runtime Environment Injection:** Single Docker image configured at container startup via Nginx `config.js` injection.
 
 ---
 
@@ -56,6 +58,7 @@ The application uses the following environment variables (both in `.env` files f
 | `VITE_BACKEND_URL` | *(Development Only)* Vite dev proxy target to route local `/api` calls. | `http://localhost:8002` |
 | `VITE_ROUTER_BASENAME` | React Router basename (path under which the UI is hosted). | `/panel` or `/` |
 | `VITE_API_BASE_URL` | Backend API prefix. Absolute URL for standalone deployments or relative `/api/v1` for same-origin. | `/api/v1` or `http://localhost:8002/api/v1` |
+| `VITE_ANALYTICS_URL` | *(Optional)* Target URL for the **"Detailed Analytics →"** `#token=` handoff button. | `/Analytics` (prod) or `http://localhost:8080/Analytics` (local) |
 
 ---
 

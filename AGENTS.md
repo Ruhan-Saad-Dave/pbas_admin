@@ -1,46 +1,43 @@
-# AGENTS.md — PBAS Admin Portal (`pbas_admin`)
+# AGENTS.md — PBAS Admin Panel (`pbas_admin`)
 
-This repository is the standalone React + Vite Admin & Super-Admin Portal served at `/panel` (`https://pbas.dypiu.ac.in/panel`).
+This repository is the standalone React + Vite Admin & Super Admin control panel hosted at `/panel/`.
 
-> For full 3-repo architecture, Agile engineering workflow, VM deployment runbook, dynamic form builder & multi-year preservation rules, and backend security invariants, see `Faculty_appraisal/Docs/HANDOVER_GUIDE.md`, `Faculty_appraisal/Docs/DYNAMIC_FORM_BUILDER_GUIDE.md`, and `Faculty_appraisal/Docs/TESTING_AND_DEPLOYMENT_RUNBOOK.md`.
+> For the full 4-repo PBAS architecture, database migrations, deployment runbook, and security postmortem, see `Faculty_appraisal/Docs/HANDOVER_GUIDE.md`, `Faculty_appraisal/Docs/TESTING_AND_DEPLOYMENT_RUNBOOK.md`, and `Faculty_appraisal/Docs/LOCAL_LLM_AND_AI_INTEGRATION_GUIDE.md`.
 
 ---
 
 ## Architecture Quick Map
-- `public/config.js` — Runtime configuration (`window.APP_CONFIG`) with relative defaults (`VITE_API_BASE_URL: "/api/v1"`, `VITE_ROUTER_BASENAME: "/panel"`).
-- `docker-entrypoint.sh` — Overwrites `config.js` at container startup using environment variables passed via `docker run --env-file ...`.
-- `src/api/client.js` — Central API client reading `window.APP_CONFIG.VITE_API_BASE_URL`.
-- `src/pages/` — Overview, User Registration/Management, Schools, Form Builder, NT Workflows, Settings/Config, Backup & Restore.
+- `src/api/client.js` — Central fetch client reading `window.APP_CONFIG` (Docker runtime injection via `docker-entrypoint.sh` → `public/config.js`) or Vite env vars. Includes `users`, `stats`, `schools`, `formSchemas`, `logs`, `maintenance`, `analyticsAccess`, and `llm`.
+- `src/layout/Sidebar.jsx` — Role-filtered navigation, Maintenance Alert quick-trigger button (`pbas-open-maintenance-modal`), and Analytics launch via `openAnalyticsPortal()`.
+- `src/utils/analyticsHandoff.js` — Opens `Faculty_appraisal_Analytics` using a **URL hash fragment (`#token=...`)** rather than `?token=...` so tokens never leak into Nginx/proxy logs.
+- `src/pages/dashboard/OverviewPage.jsx` — Real-time submission KPIs, school breakdown, Dynamic Form awareness, and the **"Detailed Analytics →"** CTA button.
+- `src/pages/forms/DynamicFormPage.jsx` + `src/components/AiFormDraftModal.jsx` — 4-step Dynamic Form Builder (**Details → Tables → Preview → Publish**) + **AI Draft Form (Prompt / PDF / DOCX)** modal.
+- `src/pages/settings/SecurityPage.jsx` — 2FA / Session / Audit toggles, **Local LLM VM** status row, **Analytics Portal Access Control** (Super Admin–only role toggles & confidentiality scopes), and VC credential generator.
+- `src/pages/monitoring/MonitoringPage.jsx` + `src/utils/auditLogMeta.js` — Server-side `activity_logs` viewer (Security / Admin / Faculty tabs, deleted-user retention, CSV export).
+- `src/components/MaintenanceControlModal.jsx` — Starts/cancels scheduled maintenance broadcasts and triggers the admin-only `00:00` *"Safe to Stop Server"* desktop notification & chime.
 
 ---
 
-## Past Pitfalls & Guardrails (Do Not Repeat)
+## Guardrails & Past Pitfalls (Do Not Repeat)
 
-1. **NEVER hardcode a VM IP in `public/config.js`:**
-   - A previous hardcoded stale IP (`http://<OLD_IP>:8002/api/v1`) broke Admin Panel logins completely.
-   - Always keep `public/config.js` using relative `"/api/v1"` and `"/panel"` so Nginx proxies requests cleanly on the same origin. Pass environment-specific overrides only at container runtime via `--env-file`.
-2. **NEVER commit `.env`, `.env.test`, `.sql` dumps, or `.xlsx` files:**
-   - `.gitignore` blocks `.env.*`, `*.sql`, `*.dump`, `*.xlsx`. Only `.env.example` should be committed.
-3. **Settings / Secret Masking Contract:**
-   - `GET /api/v1/admin/config` masks `MAIL_PASSWORD`, `RESEND_API_KEY`, and `SENDGRID_API_KEY` as `"********"`. When saving other settings via `PUT /api/v1/admin/config`, leaving `"********"` intact preserves the real secret on the server.
-4. **Admin DB Restore Safety:**
-   - `POST /api/v1/admin/restore/db` rejects `.sql` files with `psql` meta-commands (`\!`, `\i`, `\copy`, etc.) and requires valid `pg_dump` output. Always take a backup first, and verify `/panel/schools` shows all 10 schools after any restore.
-5. **Known minor items to watch:**
-   - Creating an `hod` via the Add User wizard may initially save as `faculty` — verify role on User List (Edit User updates it cleanly).
-   - Non-Teaching workflow templates (`Standard NT Flow`, `Direct to Registrar`, `Direct To Vc Flow`) need approval steps configured in `/panel` to activate custom routing beyond the default `RO → VC` path.
+1. **Never remove `<script src="/panel/config.js">` in `index.html`:**
+   - Vite prints a benign warning during `npm run build` (`can't be bundled without type="module"`). This tag is intentional — Docker's `docker-entrypoint.sh` injects runtime env vars (`VITE_API_BASE_URL`, `VITE_ANALYTICS_URL`, `VITE_ROUTER_BASENAME`) into `/panel/config.js`.
+2. **Keep Analytics Handoff Using `#token=` (`src/utils/analyticsHandoff.js`):**
+   - Never revert to `?token=` query strings (which leak JWTs into Nginx access logs and browser Referer headers).
+3. **Always Render Modals via `createPortal(..., document.body)` at `zIndex >= 1200`:**
+   - Avoids stacking-context clipping behind sidebars or sticky headers.
+4. **Super Admin vs Admin Boundaries:**
+   - `PUT /api/v1/admin/analytics-access` is strictly `super_admin` only (`can_edit: false` for regular `admin`). Never allow disabling `super_admin` or enabling `faculty`/`non_teaching_staff`.
+5. **AI Form Drafting Is Always Human-in-the-Loop:**
+   - `AiFormDraftModal.jsx` MUST load drafts into the interactive Form Builder (`step = 1` Tables) with locked `Faculty Score` columns (`maxMarks` set) — never auto-publish without Admin review.
+6. **Do NOT Touch `Faculty_appraisal/admin_ui/`:**
+   - That folder is a retired legacy copy. All active Admin UI work lives here in `pbas_admin`.
+7. **Never Commit `.env*` (except `.env.example`), Credentials, or VM IPs.**
 
 ---
 
-## Testing & Deployment Workflow
-
-Before pushing or deploying:
+## Pre-Commit Verification
 ```bash
-npm ci
 npm run build
 ```
-
-Docker deployment uses runtime `--env-file` injection (no build args needed):
-- **Testing:** container `pbas_admin_test` (`-p 127.0.0.1:3006:8080`, `--env-file /home/dypiu/pbas_admin/.env.test`)
-- **Production:** container `pbas_admin` (`-p 127.0.0.1:8007:8080`, `--env-file /home/dypiu/pbas_admin/.env`)
-
-Always verify login, User List, Schools, and Settings on `pbas_admin_test` before updating `pbas_admin`.
+*(On Windows PowerShell 5.1, use `npm.cmd run build`.)*
