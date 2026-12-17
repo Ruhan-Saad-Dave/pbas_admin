@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { C } from '../constants/colors';
 import { NAV } from '../constants/nav';
@@ -6,6 +7,47 @@ import { I } from '../components/icons';
 import { api } from '../api/client';
 import ThemeToggle from '../components/ThemeToggle';
 import { openAnalyticsPortal } from '../utils/analyticsHandoff';
+
+function SidebarHoverTooltip({ tip }) {
+  if (!tip || typeof document === 'undefined') return null;
+  const clampedTop = Math.max(18, Math.min(window.innerHeight - 96, tip.top));
+  return createPortal(
+    <div
+      role="tooltip"
+      style={{
+        position: 'fixed',
+        left: tip.left,
+        top: clampedTop,
+        transform: 'translateY(-50%)',
+        zIndex: 1600,
+        maxWidth: 270,
+        padding: '10px 13px',
+        borderRadius: 11,
+        background: 'var(--c-surface, #0f172a)',
+        border: `1px solid ${tip.color ? `${tip.color}55` : 'rgba(148,163,184,0.28)'}`,
+        boxShadow: '0 14px 36px rgba(0,0,0,0.38)',
+        pointerEvents: 'none',
+        animation: 'fadeIn .12s ease',
+      }}
+    >
+      {tip.section && (
+        <div style={{
+          fontSize: 9.5, fontWeight: 700, letterSpacing: 0.7, textTransform: 'uppercase',
+          color: tip.color || '#60a5fa', marginBottom: 3,
+        }}>
+          {tip.section}
+        </div>
+      )}
+      <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--c-sidebar-text, #f8fafc)', marginBottom: 4 }}>
+        {tip.title}
+      </div>
+      <div style={{ fontSize: 11.5, lineHeight: 1.45, color: 'var(--c-sidebar-muted, #94a3b8)' }}>
+        {tip.desc}
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 function formatCycleLabel(yearStr) {
   if (!yearStr) return 'Active Cycle';
@@ -31,7 +73,7 @@ const SEC_COLORS = [
   '#94a3b8', // Settings      — slate
 ];
 
-function NavSection({ section, defaultOpen, colorIdx, collapsed, onToggle }) {
+function NavSection({ section, defaultOpen, colorIdx, collapsed, onToggle, onShowTip, onHideTip }) {
   const location = useLocation();
   const navigate = useNavigate();
   const isChildActive = section.children.some(c => c.path === location.pathname);
@@ -53,7 +95,20 @@ function NavSection({ section, defaultOpen, colorIdx, collapsed, onToggle }) {
       <button
         className="nav-sec-btn"
         onClick={handleSectionClick}
-        title={collapsed ? section.label : undefined}
+        onMouseEnter={(e) => {
+          if (section.desc) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            onShowTip({ left: rect.right + 10, top: rect.top + rect.height / 2, title: section.label, desc: section.desc, color: col });
+          }
+        }}
+        onMouseLeave={onHideTip}
+        onFocus={(e) => {
+          if (section.desc) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            onShowTip({ left: rect.right + 10, top: rect.top + rect.height / 2, title: section.label, desc: section.desc, color: col });
+          }
+        }}
+        onBlur={onHideTip}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: collapsed ? 0 : 10,
           padding: collapsed ? '9px 0' : '9px 10px', background: isChildActive ? `${col}12` : 'transparent',
@@ -103,7 +158,36 @@ function NavSection({ section, defaultOpen, colorIdx, collapsed, onToggle }) {
               <button
                 key={child.label}
                 className="nav-child-btn"
+                onMouseEnter={(e) => {
+                  if (child.desc) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    onShowTip({
+                      left: rect.right + 10,
+                      top: rect.top + rect.height / 2,
+                      section: section.label,
+                      title: child.label,
+                      desc: child.desc,
+                      color: col,
+                    });
+                  }
+                }}
+                onMouseLeave={onHideTip}
+                onFocus={(e) => {
+                  if (child.desc) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    onShowTip({
+                      left: rect.right + 10,
+                      top: rect.top + rect.height / 2,
+                      section: section.label,
+                      title: child.label,
+                      desc: child.desc,
+                      color: col,
+                    });
+                  }
+                }}
+                onBlur={onHideTip}
                 onClick={() => {
+                  onHideTip();
                   if (child.analyticsHandoff) {
                     openAnalyticsPortal();
                   } else if (child.target === '_blank') {
@@ -154,6 +238,7 @@ export default function Sidebar({ collapsed, onToggle }) {
   const [activeYear, setActiveYear] = useState(null);
   const [isCycleOpen, setIsCycleOpen] = useState(true);
   const [maintActive, setMaintActive] = useState(false);
+  const [hoverTip, setHoverTip] = useState(null);
 
   useEffect(() => {
     const onMaint = (e) => setMaintActive(Boolean(e.detail?.is_active));
@@ -249,9 +334,21 @@ export default function Sidebar({ collapsed, onToggle }) {
       )}
 
       {/* ── Nav ───────────────────────────────────────────────────────────── */}
-      <nav style={{ flex: 1, overflowY: 'auto', padding: collapsed ? '4px 0' : '4px 10px 8px', scrollbarWidth: 'none' }}>
+      <nav
+        onScroll={() => setHoverTip(null)}
+        style={{ flex: 1, overflowY: 'auto', padding: collapsed ? '4px 0' : '4px 10px 8px', scrollbarWidth: 'none' }}
+      >
         {visibleNav.map((section, i) => (
-          <NavSection key={section.label} section={section} defaultOpen={i === 0} colorIdx={i} collapsed={collapsed} onToggle={onToggle} />
+          <NavSection
+            key={section.label}
+            section={section}
+            defaultOpen={i === 0}
+            colorIdx={i}
+            collapsed={collapsed}
+            onToggle={onToggle}
+            onShowTip={setHoverTip}
+            onHideTip={() => setHoverTip(null)}
+          />
         ))}
         {profile?.email === 'experimental@gmail.com' && (
           <NavSection
@@ -271,6 +368,8 @@ export default function Sidebar({ collapsed, onToggle }) {
             colorIdx={5}
             collapsed={collapsed}
             onToggle={onToggle}
+            onShowTip={setHoverTip}
+            onHideTip={() => setHoverTip(null)}
           />
         )}
       </nav>
@@ -285,8 +384,22 @@ export default function Sidebar({ collapsed, onToggle }) {
         {isAdmin && (
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('pbas-open-maintenance-modal'))}
-            title="Broadcast Server Maintenance Countdown"
+            onClick={() => {
+              setHoverTip(null);
+              window.dispatchEvent(new CustomEvent('pbas-open-maintenance-modal'));
+            }}
+            onMouseEnter={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setHoverTip({
+                left: rect.right + 10,
+                top: rect.top + rect.height / 2,
+                section: 'Server Operations',
+                title: 'Maintenance Alert',
+                desc: 'Broadcast a live countdown banner and desktop popup to all online users before stopping the server.',
+                color: '#f59e0b',
+              });
+            }}
+            onMouseLeave={() => setHoverTip(null)}
             style={{
               marginBottom: 10,
               width: collapsed ? 34 : '100%',
@@ -386,6 +499,7 @@ export default function Sidebar({ collapsed, onToggle }) {
           {!collapsed && 'Sign Out'}
         </button>
       </div>
+      <SidebarHoverTooltip tip={hoverTip} />
     </aside>
   );
 }
