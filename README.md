@@ -9,7 +9,8 @@ A React + Vite admin dashboard for the Performance Based Appraisal System (PBAS)
 ## Features
 
 - **Decoupled Architecture:** Runs as a standalone Single Page Application (SPA) hosted at `/panel/`.
-- **Dynamic Form Builder + AI Form Drafter:** Build, preview, and publish custom multi-part appraisal schemas — or draft new/modified forms from natural-language prompts and uploaded **PDF / DOCX / TXT** rubrics (`AiFormDraftModal.jsx`, powered by PBAS's pluggable Local LLM adapter).
+- **Dynamic Form Builder + AI Form Drafter (with Live LLM Safety Gate):** Build, preview, and publish custom multi-part appraisal schemas — or draft new/modified forms from natural-language prompts and uploaded **PDF / DOCX / TXT** rubrics (`AiFormDraftModal.jsx`, powered by PBAS's pluggable Local LLM adapter). Background status polling (`45s`) automatically disables AI controls (`DynamicFormPage`, `AiFormDraftModal`, `AIBox`) with `"AI features are not available right now."` whenever the LLM VM is offline and unlocks them automatically once online.
+- **Sidebar Hover Tooltips & Page Guide Strips:** Every sidebar section provides hover descriptions (`src/constants/pageDescriptions.js`) and an inline page guide inside `PageHead.jsx` to orient new admins.
 - **Analytics Integration & Super Admin Access Control:** One-click **"Detailed Analytics →"** launch from Overview & Sidebar using safer `#token=` URL hash handoff, plus live role & data-scope (`all` / `division` / `school` / `department`) policy toggles under **Developer → Security**.
 - **Scheduled Maintenance Broadcast:** Trigger a live countdown alert (default 10 min) notifying all online faculty via banner + OS desktop popup, with an admin-only `00:00` *"Safe to Stop Server"* alert.
 - **Server-Side Audit Logs & Exports:** Persistent `activity_logs` viewer (retains logs even after a user is deleted), CSV exports, and Dynamic Form–aware Faculty Marks & Excel exports.
