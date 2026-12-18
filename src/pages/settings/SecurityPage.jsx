@@ -62,7 +62,7 @@ export default function SecurityPage() {
     }
     fetchConfig();
     fetchAnalyticsPolicies();
-    api.llm.status(false).then(res => { if (active) setLlmStatus(res); }).catch(() => {});
+    api.llm.status(true).then(res => { if (active) setLlmStatus(res); }).catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -178,8 +178,10 @@ export default function SecurityPage() {
             { l: 'Auth Mode',  v: 'Local JWT',                               c: 'blue'                            },
             {
               l: 'Local LLM VM',
-              v: llmStatus?.configured ? `${llmStatus.provider} (${llmStatus.model})` : 'Standby (Smart Local Draft)',
-              c: llmStatus?.configured ? 'green' : 'blue',
+              v: llmStatus?.available
+                ? `Online (${llmStatus.model || llmStatus.provider})`
+                : 'Unavailable (Offline)',
+              c: llmStatus?.available ? 'green' : 'yellow',
             },
           ].map((x, i) => (
             <div key={x.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: i < 5 ? '1px solid rgba(255,255,255,.05)' : 'none', fontSize: 13 }}>

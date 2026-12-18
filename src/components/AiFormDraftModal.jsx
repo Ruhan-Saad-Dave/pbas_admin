@@ -109,14 +109,22 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
     setResult(null);
     setMode(currentDraft ? 'modify' : 'new');
     setFormName(currentDraft?.label || '');
-    api.llm.status(false).then(setLlmStatus).catch(() => {});
+    api.llm.status(true)
+      .then(setLlmStatus)
+      .catch(() => setLlmStatus({ available: false, reason: 'AI features are not available right now.' }));
   }, [open, currentDraft]);
 
   if (!open) return null;
 
+  const llmAvailable = Boolean(llmStatus?.available);
+
   async function handleGenerate(e) {
     e.preventDefault();
     setError('');
+    if (!llmAvailable) {
+      setError('AI features are not available right now.');
+      return;
+    }
     if (!prompt.trim() && !file) {
       setError('Enter a prompt describing the form or upload a PDF/DOCX/TXT rubric document.');
       return;
@@ -183,8 +191,8 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
                 Pluggable Local LLM · Human-in-the-Loop Drafter
               </span>
               {llmStatus && (
-                <Badge color={llmStatus.configured ? 'green' : 'blue'}>
-                  {llmStatus.mode_label}
+                <Badge color={llmAvailable ? 'green' : 'yellow'}>
+                  {llmStatus.mode_label || (llmAvailable ? 'AI Online' : 'Unavailable (Offline)')}
                 </Badge>
               )}
             </div>
@@ -207,7 +215,16 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
 
         {/* Body */}
         <div style={{ padding: '18px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <form onSubmit={handleGenerate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {llmStatus && !llmAvailable && (
+            <div style={{
+              padding: '10px 13px', borderRadius: 9, fontSize: 12, fontWeight: 600,
+              color: '#fcd34d', background: 'rgba(245,158,11,0.12)',
+              border: '1px solid rgba(245,158,11,0.32)',
+            }}>
+              AI features are not available right now. This tool will unlock automatically once the Local LLM server is online.
+            </div>
+          )}
+          <form onSubmit={handleGenerate} style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: llmAvailable ? 1 : 0.6 }}>
             {currentDraft && (
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -240,54 +257,58 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5, fontWeight: 600, color: C.subtle }}>
                 Form Title (Optional — auto-inferred if blank)
-                <input
-                  type="text"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  placeholder="e.g., School of Law Appraisal Form"
-                  style={inputStyle}
-                />
-              </label>
+                  <input
+                    type="text"
+                    disabled={!llmAvailable}
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="e.g., School of Law Appraisal Form"
+                    style={inputStyle}
+                  />
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5, fontWeight: 600, color: C.subtle }}>
+                  Upload Rubric Document (PDF, DOCX, TXT, MD · Max 5 MB)
+                  <input
+                    type="file"
+                    disabled={!llmAvailable}
+                    accept=".pdf,.docx,.txt,.md"
+                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    style={{ ...inputStyle, padding: '6px 10px' }}
+                  />
+                </label>
+              </div>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5, fontWeight: 600, color: C.subtle }}>
-                Upload Rubric Document (PDF, DOCX, TXT, MD · Max 5 MB)
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt,.md"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  style={{ ...inputStyle, padding: '6px 10px' }}
+                Prompt / Instructions
+                <textarea
+                  rows={3}
+                  disabled={!llmAvailable}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  placeholder="Describe the parts, tables, columns, and max marks you want (e.g., 'Create a form for School of Law with Classroom Teaching (40 marks), Legal Research (40 marks), and Moot Court Mentorship (20 marks)')."
+                  style={{ ...inputStyle, resize: 'vertical' }}
                 />
               </label>
-            </div>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5, fontWeight: 600, color: C.subtle }}>
-              Prompt / Instructions
-              <textarea
-                rows={3}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Describe the parts, tables, columns, and max marks you want (e.g., 'Create a form for School of Law with Classroom Teaching (40 marks), Legal Research (40 marks), and Moot Court Mentorship (20 marks)')."
-                style={{ ...inputStyle, resize: 'vertical' }}
-              />
-            </label>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11, color: C.muted, fontWeight: 600 }}>Examples:</span>
-              {SAMPLE_PROMPTS.map((sp) => (
-                <button
-                  key={sp.label}
-                  type="button"
-                  onClick={() => setPrompt(sp.prompt)}
-                  style={{
-                    padding: '4px 9px', borderRadius: 999, fontSize: 11, fontWeight: 600,
-                    background: 'rgba(167,139,250,0.12)', border: '1px solid rgba(167,139,250,0.3)',
-                    color: '#c4b5fd', cursor: 'pointer',
-                  }}
-                >
-                  {sp.label}
-                </button>
-              ))}
-            </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 11, color: C.muted, fontWeight: 600 }}>Examples:</span>
+                {SAMPLE_PROMPTS.map((sp) => (
+                  <button
+                    key={sp.label}
+                    type="button"
+                    disabled={!llmAvailable}
+                    onClick={() => setPrompt(sp.prompt)}
+                    style={{
+                      padding: '4px 9px', borderRadius: 999, fontSize: 11, fontWeight: 600,
+                      background: 'rgba(167,139,250,0.12)', border: '1px solid rgba(167,139,250,0.3)',
+                      color: '#c4b5fd', cursor: llmAvailable ? 'pointer' : 'not-allowed',
+                    }}
+                  >
+                    {sp.label}
+                  </button>
+                ))}
+              </div>
 
             {error && (
               <div style={{
@@ -304,12 +325,14 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
               </span>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !llmAvailable}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 7,
-                  padding: '9px 18px', borderRadius: 9, border: 'none', cursor: loading ? 'not-allowed' : 'pointer',
-                  background: 'linear-gradient(135deg, #8b5cf6, #06b6d4)', color: '#fff',
-                  fontSize: 12.5, fontWeight: 700, opacity: loading ? 0.65 : 1,
+                  padding: '9px 18px', borderRadius: 9, border: 'none',
+                  cursor: (loading || !llmAvailable) ? 'not-allowed' : 'pointer',
+                  background: llmAvailable ? 'linear-gradient(135deg, #8b5cf6, #06b6d4)' : 'rgba(148,163,184,0.22)',
+                  color: '#fff',
+                  fontSize: 12.5, fontWeight: 700, opacity: (loading || !llmAvailable) ? 0.55 : 1,
                 }}
               >
                 <I.idea size={14} stroke="currentColor" />

@@ -505,7 +505,8 @@ const analyticsAccess = {
 }
 
 const llm = {
-  status: (probe = false) => request(`/admin/llm/status${probe ? '?probe=true' : ''}`),
+  status: (probe = true, force = false) =>
+    request(`/admin/llm/status?probe=${probe ? 'true' : 'false'}${force ? '&force=true' : ''}`),
   draftForm: async ({ prompt = '', formName = '', existingForm = null, file = null } = {}) => {
     const fd = new FormData()
     if (prompt) fd.append('prompt', prompt)

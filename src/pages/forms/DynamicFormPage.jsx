@@ -1262,7 +1262,21 @@ export default function DynamicFormPage() {
   const [diffBusy, setDiffBusy] = useState(false);
   const [diffError, setDiffError] = useState('');
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [llmStatus, setLlmStatus] = useState(null);
   const publishedCount = forms.filter(f => f.published).length;
+  const llmAvailable = Boolean(llmStatus?.available);
+
+  useEffect(() => {
+    let active = true;
+    const checkLlm = () => {
+      api.llm.status(true)
+        .then((res) => { if (active) setLlmStatus(res); })
+        .catch(() => { if (active) setLlmStatus({ available: false, reason: 'AI features are not available right now.' }); });
+    };
+    checkLlm();
+    const poll = setInterval(checkLlm, 45000);
+    return () => { active = false; clearInterval(poll); };
+  }, []);
 
   async function refresh() {
     const remote = await schemaStore.load(readFormMetadata());
@@ -1522,20 +1536,36 @@ export default function DynamicFormPage() {
       <div className="df-page-heading">
         <PageHead title="Dynamic Form" sub="Appraisal form management" />
         <div className="df-library-stats" aria-label="Form totals">
-          <button
-            type="button"
-            onClick={() => setAiModalOpen(true)}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '7px 13px', borderRadius: 8, cursor: 'pointer',
-              background: 'linear-gradient(135deg, rgba(139,92,246,0.22), rgba(6,182,212,0.22))',
-              border: '1px solid rgba(167,139,250,0.45)',
-              color: '#c4b5fd', fontSize: 12, fontWeight: 700,
-            }}
-          >
-            <I.idea size={14} stroke="currentColor" />
-            AI Draft Form (Prompt / Doc)
-          </button>
+          <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+            <button
+              type="button"
+              disabled={!llmAvailable}
+              title={llmAvailable ? 'Draft a form using the Local LLM' : 'AI features are not available right now.'}
+              onClick={() => { if (llmAvailable) setAiModalOpen(true); }}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '7px 13px', borderRadius: 8,
+                cursor: llmAvailable ? 'pointer' : 'not-allowed',
+                opacity: llmAvailable ? 1 : 0.55,
+                background: llmAvailable
+                  ? 'linear-gradient(135deg, rgba(139,92,246,0.22), rgba(6,182,212,0.22))'
+                  : 'rgba(148,163,184,0.12)',
+                border: llmAvailable
+                  ? '1px solid rgba(167,139,250,0.45)'
+                  : '1px solid rgba(148,163,184,0.28)',
+                color: llmAvailable ? '#c4b5fd' : '#94a3b8',
+                fontSize: 12, fontWeight: 700,
+              }}
+            >
+              <I.idea size={14} stroke="currentColor" />
+              AI Draft Form (Prompt / Doc)
+            </button>
+            {llmStatus && !llmAvailable && (
+              <span style={{ fontSize: 10.5, color: '#fbbf24', fontWeight: 600 }}>
+                AI features are not available right now.
+              </span>
+            )}
+          </div>
           <span><strong>{forms.length}</strong> Saved forms</span>
           <span><i className="df-dot" /><strong>{publishedCount}</strong> Active schemas</span>
           <span><strong>{forms.length - publishedCount}</strong> Inactive / local</span>
