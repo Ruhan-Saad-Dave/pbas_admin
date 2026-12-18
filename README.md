@@ -86,6 +86,9 @@ docker run -d \
 
 This runs Nginx on port `8080` and dynamically generates a `config.js` file with the environment variables from `.env.test`.
 
+### Automated Testing-Server CI/CD (`staging` Branch)
+`.github/workflows/ci-cd-testing.yml` runs Cloud CI (`npm ci && npm run build`) on pushes/PRs to `staging` and `main`, and automatically deploys ONLY `staging` commits to `pbas_admin_test` (`:3006`). Production (`:3007`) stays 100% manual. See `Faculty_appraisal/Docs/CICD_TESTING_PIPELINE_GUIDE.md` for full setup details.
+
 ---
 
 ## Project Structure
