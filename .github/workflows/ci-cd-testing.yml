@@ -1,0 +1,46 @@
+name: PBAS Admin Panel CI & Testing Auto-Deploy
+
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Admin Panel Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+  deploy-testing:
+    name: Deploy to Testing Server (:3006)
+    needs: ci
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/staging' &&
+      vars.ENABLE_STAGING_RUNNER == 'true'
+    runs-on: [self-hosted, pbas-testing]
+    concurrency:
+      group: deploy-testing-admin
+      cancel-in-progress: false
+    steps:
+      - name: Deploy testing admin container (production-isolated)
+        run: /home/dypiu/pbas_ci/deploy_test.sh admin
