@@ -1265,6 +1265,7 @@ export default function DynamicFormPage() {
   const [llmStatus, setLlmStatus] = useState(null);
   const publishedCount = forms.filter(f => f.published).length;
   const llmAvailable = Boolean(llmStatus?.available);
+  const canOpenAiModal = llmAvailable || Boolean(llmStatus?.byok_allowed);
 
   useEffect(() => {
     let active = true;
@@ -1539,30 +1540,38 @@ export default function DynamicFormPage() {
           <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
             <button
               type="button"
-              disabled={!llmAvailable}
-              title={llmAvailable ? 'Draft a form using the Local LLM' : 'AI features are not available right now.'}
-              onClick={() => { if (llmAvailable) setAiModalOpen(true); }}
+              disabled={!canOpenAiModal}
+              title={
+                llmAvailable
+                  ? 'Draft & refine a form interactively with the AI Co-Pilot'
+                  : (llmStatus?.byok_allowed
+                    ? 'Local LLM is offline — click to use your own session API key (BYOK)'
+                    : 'AI features are not available right now.')
+              }
+              onClick={() => { if (canOpenAiModal) setAiModalOpen(true); }}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '7px 13px', borderRadius: 8,
-                cursor: llmAvailable ? 'pointer' : 'not-allowed',
-                opacity: llmAvailable ? 1 : 0.55,
-                background: llmAvailable
+                cursor: canOpenAiModal ? 'pointer' : 'not-allowed',
+                opacity: canOpenAiModal ? 1 : 0.55,
+                background: canOpenAiModal
                   ? 'linear-gradient(135deg, rgba(139,92,246,0.22), rgba(6,182,212,0.22))'
                   : 'rgba(148,163,184,0.12)',
-                border: llmAvailable
+                border: canOpenAiModal
                   ? '1px solid rgba(167,139,250,0.45)'
                   : '1px solid rgba(148,163,184,0.28)',
-                color: llmAvailable ? '#c4b5fd' : '#94a3b8',
+                color: canOpenAiModal ? '#c4b5fd' : '#94a3b8',
                 fontSize: 12, fontWeight: 700,
               }}
             >
               <I.idea size={14} stroke="currentColor" />
-              AI Draft Form (Prompt / Doc)
+              AI Form Co-Pilot (Chat / Doc)
             </button>
             {llmStatus && !llmAvailable && (
               <span style={{ fontSize: 10.5, color: '#fbbf24', fontWeight: 600 }}>
-                AI features are not available right now.
+                {llmStatus.byok_allowed
+                  ? 'Local LLM offline — Bring Your Own API Key available.'
+                  : 'AI features are not available right now.'}
               </span>
             )}
           </div>

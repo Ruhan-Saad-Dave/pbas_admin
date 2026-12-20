@@ -131,9 +131,46 @@ async function processSsoToken(token) {
   }
 }
 
+const BYOK_SESSION_KEY = 'pbas_llm_byok_session'
+const DEFAULT_AI_ERROR =
+  'Something went wrong while processing your AI request. Please try again or contact the administrator.'
+
+export function getSavedByokSession() {
+  try {
+    const raw = sessionStorage.getItem(BYOK_SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || !parsed.apiKey) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export function saveByokSession(session) {
+  try {
+    if (!session || !session.apiKey) {
+      sessionStorage.removeItem(BYOK_SESSION_KEY)
+      return
+    }
+    sessionStorage.setItem(
+      BYOK_SESSION_KEY,
+      JSON.stringify({
+        provider: session.provider || 'gemini',
+        apiKey: session.apiKey,
+        model: session.model || '',
+        verified: Boolean(session.verified),
+      }),
+    )
+  } catch {}
+}
+
 function logout() {
   localStorage.removeItem('admin_token')
   localStorage.removeItem('admin_profile')
+  try {
+    sessionStorage.removeItem(BYOK_SESSION_KEY)
+  } catch {}
   window.dispatchEvent(new Event('auth-changed'))
 }
 
@@ -507,21 +544,63 @@ const analyticsAccess = {
 const llm = {
   status: (probe = true, force = false) =>
     request(`/admin/llm/status?probe=${probe ? 'true' : 'false'}${force ? '&force=true' : ''}`),
-  draftForm: async ({ prompt = '', formName = '', existingForm = null, file = null } = {}) => {
+  verifyByok: async ({ provider = 'gemini', apiKey = '', model = '' } = {}) => {
+    const token = getToken()
+    const headers = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'X-LLM-BYOK-Provider': provider,
+      'X-LLM-BYOK-Key': apiKey,
+      ...(model ? { 'X-LLM-BYOK-Model': model } : {}),
+    }
+    const res = await fetch(`${BASE}/admin/llm/verify-byok`, {
+      method: 'POST',
+      headers,
+    })
+    const data = await res.json().catch(() => null)
+    if (!res.ok) {
+      throw new Error(data?.user_message || data?.detail || DEFAULT_AI_ERROR)
+    }
+    return data
+  },
+  draftForm: async ({
+    prompt = '',
+    formName = '',
+    existingForm = null,
+    file = null,
+    conversationHistory = null,
+    currentDraft = null,
+    rubricContextText = '',
+    forceGenerate = false,
+    byok = null,
+  } = {}) => {
     const fd = new FormData()
     if (prompt) fd.append('prompt', prompt)
     if (formName) fd.append('form_name', formName)
     if (existingForm) fd.append('existing_form_json', JSON.stringify(existingForm))
+    if (conversationHistory && conversationHistory.length > 0) {
+      fd.append('conversation_history_json', JSON.stringify(conversationHistory))
+    }
+    if (currentDraft) fd.append('current_draft_json', JSON.stringify(currentDraft))
+    if (rubricContextText) fd.append('rubric_context_text', rubricContextText)
+    if (forceGenerate) fd.append('force_generate', 'true')
     if (file) fd.append('file', file)
     const token = getToken()
+    const headers = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    }
+    if (byok && byok.apiKey) {
+      headers['X-LLM-BYOK-Provider'] = byok.provider || 'gemini'
+      headers['X-LLM-BYOK-Key'] = byok.apiKey
+      if (byok.model) headers['X-LLM-BYOK-Model'] = byok.model
+    }
     const res = await fetch(`${BASE}/admin/llm/draft-form`, {
       method: 'POST',
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers,
       body: fd,
     })
     const data = await res.json().catch(() => null)
     if (!res.ok) {
-      throw new Error(data?.user_message || data?.detail || `AI draft request failed (${res.status})`)
+      throw new Error(data?.user_message || data?.detail || DEFAULT_AI_ERROR)
     }
     return data
   },
