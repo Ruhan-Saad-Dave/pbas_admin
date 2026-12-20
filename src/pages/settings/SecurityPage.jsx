@@ -180,11 +180,18 @@ export default function SecurityPage() {
               l: 'Local LLM VM',
               v: llmStatus?.available
                 ? `Online (${llmStatus.model || llmStatus.provider})`
-                : 'Unavailable (Offline)',
-              c: llmStatus?.available ? 'green' : 'yellow',
+                : (llmStatus?.telemetry?.circuit_state === 'open'
+                    ? `Circuit Open (${llmStatus.telemetry.cooldown_remaining_seconds}s)`
+                    : 'Unavailable (Offline)'),
+              c: llmStatus?.available ? 'green' : (llmStatus?.telemetry?.circuit_state === 'open' ? 'red' : 'yellow'),
             },
-          ].map((x, i) => (
-            <div key={x.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: i < 5 ? '1px solid rgba(255,255,255,.05)' : 'none', fontSize: 13 }}>
+            ...(llmStatus?.telemetry ? [{
+              l: 'LLM Reliability',
+              v: `Circuit: ${String(llmStatus.telemetry.circuit_state || 'closed').toUpperCase()} · Slots ${llmStatus.telemetry.active_requests ?? 0}/${llmStatus.telemetry.max_concurrent ?? 4} · ${llmStatus.telemetry.success_count ?? 0}/${llmStatus.telemetry.total_requests ?? 0} OK${llmStatus.telemetry.avg_latency_ms ? ` · ${llmStatus.telemetry.avg_latency_ms}ms` : ''}`,
+              c: llmStatus.telemetry.circuit_state === 'open' ? 'red' : (llmStatus.telemetry.circuit_state === 'half_open' ? 'yellow' : 'blue'),
+            }] : []),
+          ].map((x, i, arr) => (
+            <div key={x.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', borderBottom: i < arr.length - 1 ? '1px solid rgba(255,255,255,.05)' : 'none', fontSize: 13, gap: 8 }}>
               <span style={{ color: C.subtle }}>{x.l}</span>
               <Badge color={x.c}>{x.v}</Badge>
             </div>
