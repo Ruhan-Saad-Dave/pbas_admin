@@ -110,9 +110,12 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Multi-turn Co-Pilot conversation state
+  // Multi-turn Co-Pilot conversation state (synced per-user across devices)
   const [messages, setMessages] = useState([]); // [{ role: 'user'|'assistant', content, status, questions }]
   const [latestResult, setLatestResult] = useState(null);
+  const [savedSessions, setSavedSessions] = useState([]);
+  const [activeSessionId, setActiveSessionId] = useState('');
+  const [loadingSession, setLoadingSession] = useState(false);
 
   // Ephemeral session-only BYOK state (stored ONLY in sessionStorage, never DB)
   const [byokOpen, setByokOpen] = useState(false);
@@ -152,6 +155,17 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
           reason: 'AI features are not available right now.',
         }),
       );
+    // Load this admin's private cross-device saved sessions & auto-resume latest if modal is empty
+    api.llm
+      .listSessions()
+      .then((res) => {
+        const list = Array.isArray(res?.sessions) ? res.sessions : [];
+        setSavedSessions(list);
+        if (list.length > 0 && messages.length === 0 && !activeSessionId) {
+          handleSelectSession(list[0].id);
+        }
+      })
+      .catch(() => {});
   }, [open, currentDraft]);
 
   useEffect(() => {
@@ -208,7 +222,52 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
     saveByokSession(null);
   }
 
+  async function refreshSessionsList() {
+    try {
+      const res = await api.llm.listSessions();
+      setSavedSessions(Array.isArray(res?.sessions) ? res.sessions : []);
+    } catch {}
+  }
+
+  async function handleSelectSession(sessionId) {
+    if (!sessionId) {
+      handleResetConversation();
+      return;
+    }
+    setLoadingSession(true);
+    setError('');
+    try {
+      const data = await api.llm.getSession(sessionId);
+      setActiveSessionId(data.id || sessionId);
+      setMessages(Array.isArray(data.messages) ? data.messages : []);
+      setLatestResult(data.latest_result || null);
+      if (data.form_name) setFormName(data.form_name);
+      if (data.mode) setMode(data.mode);
+      setRubricFileName(data.rubric_file_name || '');
+      setRubricContextText(data.rubric_context_text || '');
+      setFile(null);
+      setPrompt('');
+    } catch (err) {
+      setError(err.message || DEFAULT_ERROR_MSG);
+    } finally {
+      setLoadingSession(false);
+    }
+  }
+
+  async function handleDeleteActiveSession() {
+    if (!activeSessionId) return;
+    setError('');
+    try {
+      await api.llm.deleteSession(activeSessionId);
+      handleResetConversation();
+      await refreshSessionsList();
+    } catch (err) {
+      setError(err.message || DEFAULT_ERROR_MSG);
+    }
+  }
+
   function handleResetConversation() {
+    setActiveSessionId('');
     setMessages([]);
     setLatestResult(null);
     setPrompt('');
@@ -248,6 +307,9 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
         conversationHistory: historyPayload,
         currentDraft: latestResult?.draft || null,
         rubricContextText,
+        rubricFileName: file?.name || rubricFileName,
+        sessionId: activeSessionId,
+        mode,
         forceGenerate,
         byok: byokReady ? { provider: byokProvider, apiKey: byokKey.trim(), model: byokModel.trim() } : null,
       });
@@ -258,6 +320,10 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
       }
       if (res?.rubric_context_text) {
         setRubricContextText(res.rubric_context_text);
+      }
+      if (res?.session_id) {
+        setActiveSessionId(res.session_id);
+        refreshSessionsList();
       }
 
       setLatestResult((prev) => ({
@@ -380,6 +446,52 @@ export default function AiFormDraftModal({ open, currentDraft, onClose, onApplyD
           </div>
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {savedSessions.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <select
+                  aria-label="Resume saved Co-Pilot chat"
+                  value={activeSessionId}
+                  disabled={loadingSession}
+                  onChange={(e) => handleSelectSession(e.target.value)}
+                  style={{
+                    maxWidth: 220,
+                    padding: '5px 9px',
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    background: 'rgba(15,23,42,0.75)',
+                    border: '1px solid rgba(167,139,250,0.38)',
+                    color: C.text,
+                    outline: 'none',
+                  }}
+                >
+                  <option value="">+ New Chat ({savedSessions.length} synced)</option>
+                  {savedSessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      ☁ {s.title.length > 32 ? `${s.title.slice(0, 32)}…` : s.title} ({s.turn_count}t)
+                    </option>
+                  ))}
+                </select>
+                {activeSessionId && (
+                  <button
+                    type="button"
+                    title="Delete this saved chat"
+                    onClick={handleDeleteActiveSession}
+                    style={{
+                      padding: '5px 8px',
+                      borderRadius: 8,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background: 'rgba(239,68,68,0.12)',
+                      border: '1px solid rgba(239,68,68,0.35)',
+                      color: '#fca5a5',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🗑
+                  </button>
+                )}
+              </div>
+            )}
             {!serverOnline && byokAllowed && (
               <button
                 type="button"

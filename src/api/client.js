@@ -544,6 +544,9 @@ const analyticsAccess = {
 const llm = {
   status: (probe = true, force = false) =>
     request(`/admin/llm/status?probe=${probe ? 'true' : 'false'}${force ? '&force=true' : ''}`),
+  listSessions: () => request('/admin/llm/sessions'),
+  getSession: (sessionId) => request(`/admin/llm/sessions/${encodeURIComponent(sessionId)}`),
+  deleteSession: (sessionId) => request(`/admin/llm/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
   verifyByok: async ({ provider = 'gemini', apiKey = '', model = '' } = {}) => {
     const token = getToken()
     const headers = {
@@ -570,6 +573,9 @@ const llm = {
     conversationHistory = null,
     currentDraft = null,
     rubricContextText = '',
+    rubricFileName = '',
+    sessionId = '',
+    mode = 'new',
     forceGenerate = false,
     byok = null,
   } = {}) => {
@@ -582,6 +588,9 @@ const llm = {
     }
     if (currentDraft) fd.append('current_draft_json', JSON.stringify(currentDraft))
     if (rubricContextText) fd.append('rubric_context_text', rubricContextText)
+    if (rubricFileName) fd.append('rubric_file_name', rubricFileName)
+    if (sessionId) fd.append('session_id', sessionId)
+    if (mode) fd.append('mode', mode)
     if (forceGenerate) fd.append('force_generate', 'true')
     if (file) fd.append('file', file)
     const token = getToken()
