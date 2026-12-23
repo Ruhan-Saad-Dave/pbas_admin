@@ -615,4 +615,19 @@ const llm = {
   },
 }
 
-export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance, analyticsAccess, llm }
+const supportChat = {
+  status: (refresh = false) => request(`/support-chat/status?portal=admin${refresh ? '&refresh=true' : ''}`),
+  quickHelp: () => request('/support-chat/quick-help?portal=admin'),
+  getSession: () => request('/support-chat/session?portal=admin'),
+  clearSession: () => request('/support-chat/session?portal=admin', { method: 'DELETE' }),
+  chat: async ({ message, voiceUsed = false, routePath = '' }) => {
+    const fd = new FormData()
+    fd.append('message', message)
+    fd.append('portal', 'admin')
+    fd.append('voice_used', voiceUsed ? 'true' : 'false')
+    if (routePath) fd.append('route_path', routePath)
+    return request('/support-chat/chat', { method: 'POST', body: fd })
+  },
+}
+
+export const api = { login, logout, getProfile, verifyMfa, processSsoToken, users, stats, feedback, config, cycle, pending, submissions, logs, announcements, ai, export: exportData, marks, workflow, schools, designations, workflowTemplates, profile, developer, formSchemas, maintenance, analyticsAccess, llm, supportChat }
