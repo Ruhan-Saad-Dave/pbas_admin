@@ -222,6 +222,9 @@ export default function AIBox() {
                   Send
                 </button>
               </form>
+              <div style={{ fontSize: 9.8, color: C.muted, textAlign: 'center', padding: '0 12px 8px', lineHeight: 1.35 }}>
+                AI responses may not always be accurate. Please verify important details or contact the System Administrator if you have doubts.
+              </div>
             </>
           )}
         </div>
